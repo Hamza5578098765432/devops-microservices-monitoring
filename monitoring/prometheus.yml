@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: catalog
+    static_configs: [{targets: [catalog:8001]}]
+  - job_name: inventory
+    static_configs: [{targets: [inventory:8002]}]
+  - job_name: orders
+    static_configs: [{targets: [orders:8003]}]

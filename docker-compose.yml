@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-devops_demo}
+      POSTGRES_USER: ${POSTGRES_USER:-devops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devops_local_only}
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  catalog:
+    build: {context: ., dockerfile: services/catalog/Dockerfile}
+    environment: {DATABASE_URL: "postgresql://${POSTGRES_USER:-devops}:${POSTGRES_PASSWORD:-devops_local_only}@db:5432/${POSTGRES_DB:-devops_demo}"}
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["8001:8001"]
+    restart: unless-stopped
+  inventory:
+    build: {context: ., dockerfile: services/inventory/Dockerfile}
+    environment: {DATABASE_URL: "postgresql://${POSTGRES_USER:-devops}:${POSTGRES_PASSWORD:-devops_local_only}@db:5432/${POSTGRES_DB:-devops_demo}"}
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["8002:8002"]
+    restart: unless-stopped
+  orders:
+    build: {context: ., dockerfile: services/orders/Dockerfile}
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-devops}:${POSTGRES_PASSWORD:-devops_local_only}@db:5432/${POSTGRES_DB:-devops_demo}"
+      CATALOG_URL: http://catalog:8001
+      INVENTORY_URL: http://inventory:8002
+    depends_on: [catalog, inventory]
+    ports: ["8003:8003"]
+    restart: unless-stopped
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+    depends_on: [catalog, inventory, orders]
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment: {GF_SECURITY_ADMIN_USER: admin, GF_SECURITY_ADMIN_PASSWORD: admin}
+    volumes:
+      - "./monitoring/provisioning:/etc/grafana/provisioning:ro"
+      - "./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/devops.json:ro"
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+volumes:
+  postgres_data:
