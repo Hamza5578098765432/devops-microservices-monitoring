@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: catalog
-          image: DOCKERHUB_USER/devops-catalog:latest
+          image: hamzaiqbal50/devops-microservices:catalog-latest
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8001}]
           env: [{name: DATABASE_URL, value: "postgresql://devops:devops_local_only@postgres:5432/devops_demo"}]
@@ -39,7 +39,7 @@ spec:
     spec:
       containers:
         - name: inventory
-          image: DOCKERHUB_USER/devops-inventory:latest
+          image: hamzaiqbal50/devops-microservices:inventory-latest
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8002}]
           env: [{name: DATABASE_URL, value: "postgresql://devops:devops_local_only@postgres:5432/devops_demo"}]
@@ -64,7 +64,7 @@ spec:
     spec:
       containers:
         - name: orders
-          image: DOCKERHUB_USER/devops-orders:latest
+          image: hamzaiqbal50/devops-microservices:orders-latest
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8003}]
           env:
