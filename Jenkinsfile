@@ -70,10 +70,11 @@ pipeline {
                 '''
 
                 sh '''
-                    RUN_SELENIUM=1 RUN_INTEGRATION=1 \
+                    RUN_SELENIUM=1 \
+                    RUN_INTEGRATION=1 \
                     CATALOG_URL=http://localhost:18001 \
                     INVENTORY_URL=http://localhost:18002 \
-                    ORDERS_URL=http://localhost:18003 \
+                    BASE_URL=http://localhost:18003 \
                     .venv/bin/python -m pytest -q tests/functional
                 '''
             }
@@ -88,16 +89,13 @@ pipeline {
         stage('Docker Image Creation') {
             steps {
                 sh '''
-                    docker build \
-                      -t "$DOCKER_REPO:catalog-$IMAGE_TAG" \
+                    docker build -t "$DOCKER_REPO:catalog-$IMAGE_TAG" \
                       -f services/catalog/Dockerfile .
 
-                    docker build \
-                      -t "$DOCKER_REPO:inventory-$IMAGE_TAG" \
+                    docker build -t "$DOCKER_REPO:inventory-$IMAGE_TAG" \
                       -f services/inventory/Dockerfile .
 
-                    docker build \
-                      -t "$DOCKER_REPO:orders-$IMAGE_TAG" \
+                    docker build -t "$DOCKER_REPO:orders-$IMAGE_TAG" \
                       -f services/orders/Dockerfile .
                 '''
             }
