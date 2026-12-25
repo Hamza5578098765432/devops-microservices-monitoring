@@ -11,7 +11,7 @@ pipeline {
         booleanParam(
             name: 'CLEANUP_K8S',
             defaultValue: false,
-            description: 'Delete the Kubernetes deployment and namespace'
+            description: 'Delete Kubernetes namespace'
         )
     }
 
@@ -20,6 +20,13 @@ pipeline {
         IMAGE_TAG = "${BUILD_NUMBER}"
         DOCKERHUB_USER = "hamzaiqbal50"
         DOCKER_REPO = "hamzaiqbal50/devops-microservices"
+
+        COMPOSE_PROJECT_NAME = "jenkins-ci"
+        CATALOG_PORT = "18001"
+        INVENTORY_PORT = "18002"
+        ORDERS_PORT = "18003"
+        PROMETHEUS_PORT = "19090"
+        GRAFANA_PORT = "13000"
     }
 
     stages {
@@ -48,20 +55,25 @@ pipeline {
 
                 sh '''
                     for i in $(seq 1 60); do
-                        if curl -fsS http://localhost:8003/health; then
+                        if curl -fsS http://localhost:18003/health; then
                             break
                         fi
+
                         if [ "$i" -eq 60 ]; then
-                            echo "Orders service did not become healthy"
+                            echo "Orders service failed to become healthy"
                             docker compose logs
                             exit 1
                         fi
+
                         sleep 2
                     done
                 '''
 
                 sh '''
                     RUN_SELENIUM=1 RUN_INTEGRATION=1 \
+                    CATALOG_URL=http://localhost:18001 \
+                    INVENTORY_URL=http://localhost:18002 \
+                    ORDERS_URL=http://localhost:18003 \
                     .venv/bin/python -m pytest -q tests/functional
                 '''
             }
@@ -76,14 +88,17 @@ pipeline {
         stage('Docker Image Creation') {
             steps {
                 sh '''
-                    docker build -t "$DOCKER_REPO:catalog-$IMAGE_TAG" \
-                        -f services/catalog/Dockerfile .
+                    docker build \
+                      -t "$DOCKER_REPO:catalog-$IMAGE_TAG" \
+                      -f services/catalog/Dockerfile .
 
-                    docker build -t "$DOCKER_REPO:inventory-$IMAGE_TAG" \
-                        -f services/inventory/Dockerfile .
+                    docker build \
+                      -t "$DOCKER_REPO:inventory-$IMAGE_TAG" \
+                      -f services/inventory/Dockerfile .
 
-                    docker build -t "$DOCKER_REPO:orders-$IMAGE_TAG" \
-                        -f services/orders/Dockerfile .
+                    docker build \
+                      -t "$DOCKER_REPO:orders-$IMAGE_TAG" \
+                      -f services/orders/Dockerfile .
                 '''
             }
         }
@@ -99,7 +114,7 @@ pipeline {
                 ]) {
                     sh '''
                         echo "$DH_PASS" | docker login \
-                            -u "$DH_USER" --password-stdin
+                          -u "$DH_USER" --password-stdin
 
                         docker push "$DOCKER_REPO:catalog-$IMAGE_TAG"
                         docker push "$DOCKER_REPO:inventory-$IMAGE_TAG"
@@ -126,13 +141,13 @@ pipeline {
                     kubectl apply -f k8s/monitoring.yaml
 
                     kubectl rollout status deployment/catalog \
-                        -n devops-demo --timeout=180s
+                      -n devops-demo --timeout=180s
 
                     kubectl rollout status deployment/inventory \
-                        -n devops-demo --timeout=180s
+                      -n devops-demo --timeout=180s
 
                     kubectl rollout status deployment/orders \
-                        -n devops-demo --timeout=180s
+                      -n devops-demo --timeout=180s
                 '''
             }
         }
@@ -144,7 +159,7 @@ pipeline {
             steps {
                 sh '''
                     kubectl delete namespace devops-demo \
-                        --ignore-not-found=true
+                      --ignore-not-found=true
                 '''
             }
         }
