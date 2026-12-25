@@ -6,7 +6,7 @@ pipeline {
   }
 
   environment {
-    PATH+DOCKER = "/usr/local/bin"
+    PATH = "/usr/local/bin:${env.PATH}"
     IMAGE_TAG = "${BUILD_NUMBER}"
     DOCKERHUB_USER = "hamzaiqbal50"
     DOCKER_REPO = "hamzaiqbal50/devops-microservices"
